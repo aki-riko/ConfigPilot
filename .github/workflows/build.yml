@@ -40,7 +40,12 @@ jobs:
       matrix:
         include:
           # 调试期只跑 Apple Silicon(客户用的就是 arm64 Mac);调通后按需加回 x86_64
-          - runner: macos-14   # Apple Silicon
+          # 用 macos-latest(当前指向 macOS 14 arm64)而不是写死 macos-14:
+          # 写死版本时 GitHub 曾直接拒单，报
+          # "The configuration 'macos-14-arm64-us-default' is not supported"
+          # 且 job 的 steps 为空、开始与结束同一秒——根本没进 runner。
+          # v1.0.35 与 v1.0.36 两次发版都因这个被 cancelled。
+          - runner: macos-latest   # Apple Silicon
             label: arm64
     runs-on: ${{ matrix.runner }}
 
@@ -94,13 +99,16 @@ jobs:
   build-windows:
     name: Build Windows
     # Windows 产物走本地签名发版（Certum 云端 HSM + TOTP，无法在 CI 签名）。
-    # 手动触发时默认跳过，仅 target=windows/all 才跑；否则 CI 会用未签名的
-    # Setup.exe 覆盖已签名的同名产物。
+    #
+    # 🔴 绝不能在 tag 推送时构建 Windows：CI 出的 Setup.exe 没有签名，会用同名
+    # 附件覆盖掉本地已签名的正式产物。v1.0.36 发版就踩过——推 tag 后 CI 把
+    # 未签名的包传上 Release，本地下载复验得到 "SignTool Error: No signature
+    # found"，只能手动重新上传签名版覆盖。
+    # 因此这里只在手动触发且显式选择 windows/all 时才构建，且不挂 Release。
     if: >-
-      github.ref_type == 'tag'
-      || github.event.inputs.target == 'windows'
-      || github.event.inputs.target == 'all'
-      || github.event.inputs.target == ''
+      github.event_name == 'workflow_dispatch'
+      && (github.event.inputs.target == 'windows'
+          || github.event.inputs.target == 'all')
     runs-on: windows-latest
     steps:
       - name: Checkout
@@ -171,8 +179,5 @@ jobs:
           path: installer/*.exe
           if-no-files-found: error
 
-      - name: Attach to release
-        if: github.ref_type == 'tag'
-        uses: softprops/action-gh-release@v2
-        with:
-          files: installer/*.exe
+      # 故意不挂 Release：CI 产物未签名，挂上去会覆盖本地签名的正式安装包。
+      # Windows 正式包一律由 scripts/release_windows.py 在本地签名后手动上传。

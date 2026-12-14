@@ -13,6 +13,8 @@ import urllib.error
 import urllib.request
 from urllib.parse import urlparse
 
+from backend.tls_trust import ensure_system_trust
+
 
 MAX_RESPONSE_BYTES = 64 * 1024
 MAX_IMPORT_BYTES = 256 * 1024
@@ -263,6 +265,7 @@ def exchange_refresh_token(
         headers={"Accept": "application/json", "Content-Type": "application/json"},
         method="POST",
     )
+    ensure_system_trust()
     try:
         with urlopen(request, timeout=settings.timeout_seconds) as response:
             payload = _json_object(_read_limited(response))

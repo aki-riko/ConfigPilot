@@ -9,6 +9,7 @@ import urllib.error
 import urllib.request
 
 from backend.endpoint_urls import append_api_path
+from backend.tls_trust import ensure_system_trust
 from backend.upstream_errors import UpstreamRequestError, explain_failure
 
 
@@ -39,6 +40,7 @@ def fetch_models_result(base_url: str, key: str, catalog_fetcher) -> dict:
     if key:
         headers["Authorization"] = f"Bearer {key}"
     request = urllib.request.Request(url, headers=headers)
+    ensure_system_trust()
     try:
         with urllib.request.urlopen(request, timeout=15) as response:
             raw = response.read()

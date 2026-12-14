@@ -36,6 +36,7 @@ from backend.claude_install_utils import (
     validate_response_url as _validate_response_url,
 )
 from backend.system_launcher import open_external_target
+from backend.tls_trust import ensure_system_trust
 
 
 LOGGER = logging.getLogger(__name__)
@@ -49,6 +50,7 @@ class InstallCancelled(Exception):
 
 def _fetch_metadata(spec: InstallSpec, cancel_event: threading.Event) -> bytes:
     req = _request(spec, spec.packages_url, "text/plain")
+    ensure_system_trust()
     try:
         with urllib_request.urlopen(req, timeout=spec.timeout_seconds) as response:
             _validate_response_url(response.geturl(), spec)
@@ -74,6 +76,7 @@ def _fetch_metadata(spec: InstallSpec, cancel_event: threading.Event) -> bytes:
 
 def _open_download(spec: InstallSpec):
     req = _request(spec, spec.url, "application/octet-stream,*/*")
+    ensure_system_trust()
     try:
         response = urllib_request.urlopen(req, timeout=spec.timeout_seconds)
     except urllib_error.HTTPError as exc:

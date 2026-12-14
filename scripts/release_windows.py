@@ -147,6 +147,7 @@ def build_standalone(version: str) -> Path:
         "--include-data-files=app_config.json=app_config.json",
         "--include-package=prismqml",
         "--include-package=backend",
+        "--include-package=truststore",
         "--windows-console-mode=disable",
         "--windows-icon-from-ico=resources/app_icon.ico",
         "--output-dir=build",

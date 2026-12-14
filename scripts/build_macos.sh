@@ -33,6 +33,7 @@ mkdir -p build
   --include-data-files=app_config.json=app_config.json \
   --include-package=prismqml \
   --include-package=backend \
+  --include-package=truststore \
   --output-dir=build \
   --output-filename="$APP_NAME" \
   main.py

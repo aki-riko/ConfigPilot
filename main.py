@@ -91,13 +91,13 @@ def main() -> int:
     from backend.codex_config import CodexConfig
     from backend.claude_desktop_config import ClaudeDesktopConfig
 
-    # 更新检查、下载、摘要校验和安装启动全部交给 PrismQML 引擎。
-    # 应用侧只提供仓库、当前版本和安装包关键词。
-    app_updater = app.enable_auto_update(
-        app_settings.updates.repository,
-        f"v{app_settings.version}",
-        app_settings.updates.asset_keyword,
-    )
+    # 更新检查、下载、摘要校验和安装启动交给 PrismQML 引擎；引擎尚未内置
+    # 条件请求/缓存兜底时，由 backend.resilient_updater 补齐后注入 appUpdater。
+    from backend.resilient_updater import create_app_updater
+
+    app_updater = create_app_updater(app_settings, engine)
+    engine.rootContext().setContextProperty("appUpdater", app_updater)
+    engine._app_updater_keepalive = app_updater
     codex = CodexConfig()
     claude_desktop = ClaudeDesktopConfig()
     engine.rootContext().setContextProperty("AppUpdater", app_updater)
